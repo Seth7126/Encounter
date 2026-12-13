@@ -11,17 +11,22 @@ jobs:
       - name: Checkout repository  
         uses: actions/checkout@v4  
   
-      - name: Download and extract OSDK 1.20  
+      - name: Download and extract OSDK 2.0  
         shell: cmd  
         run: |  
           curl -L -o osdk.zip https://osdk.org/files/osdk_2_0.zip  
           tar -xf osdk.zip  
           dir  
   
+      - name: Locate OSDK directory and verify version  
+        shell: cmd  
+        run: |  
+          for /d %%D in (osdk*) do echo OSDK=%CD%\%%D >> %GITHUB_ENV%  
+          type %GITHUB_ENV%  
+          dir /s /b checkversion.bat  
+  
       - name: Build disk images  
         shell: cmd  
-        env:  
-          OSDK: D:\a\Encounter\Encounter\osdk  
         run: |  
           call osdk_build.bat  
   
@@ -30,7 +35,7 @@ jobs:
         run: |  
           mkdir package  
           copy build\*.dsk package\  
-          xcopy /E /I /Y osdk\Oricutron package\Oricutron  
+          xcopy /E /I /Y "%OSDK%\Oricutron" package\Oricutron  
           echo @echo off > package\launch.bat  
           echo start "" "%%~dp0Oricutron\oricutron.exe" --disk "%%~dp0EncounterHD-EN-50HZ-v1.4.1.dsk" >> package\launch.bat  
           tar -a -c -f EncounterHD-windows.zip -C package .  

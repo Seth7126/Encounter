@@ -1,0 +1,42 @@
+name: Build Oric disk images  
+  
+on:  
+  push:  
+  workflow_dispatch:  
+  
+jobs:  
+  build:  
+    runs-on: windows-latest  
+    steps:  
+      - name: Checkout repository  
+        uses: actions/checkout@v4  
+  
+      - name: Download and extract OSDK 1.20  
+        shell: cmd  
+        run: |  
+          curl -L -o osdk.zip https://osdk.org/files/osdk_1_20.zip  
+          tar -xf osdk.zip  
+          dir  
+  
+      - name: Build disk images  
+        shell: cmd  
+        env:  
+          OSDK: D:\a\Encounter\Encounter\osdk  
+        run: |  
+          call osdk_build.bat  
+  
+      - name: Package dsk files with Oricutron and launcher  
+        shell: cmd  
+        run: |  
+          mkdir package  
+          copy build\*.dsk package\  
+          xcopy /E /I /Y osdk\Oricutron package\Oricutron  
+          echo @echo off > package\launch.bat  
+          echo start "" "%%~dp0Oricutron\oricutron.exe" --disk "%%~dp0EncounterHD-EN-50HZ-v1.4.1.dsk" >> package\launch.bat  
+          tar -a -c -f EncounterHD-windows.zip -C package .  
+  
+      - name: Upload artifact  
+        uses: actions/upload-artifact@v4  
+        with:  
+          name: EncounterHD-windows  
+          path: EncounterHD-windows.zip
